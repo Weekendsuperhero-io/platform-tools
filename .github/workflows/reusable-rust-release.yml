@@ -588,7 +588,7 @@ jobs:
 
       - name: Create release (tag name)
         if: inputs.release-name == ''
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ steps.release-token.outputs.token }}
           draft: ${{ inputs.release-draft }}
@@ -598,7 +598,7 @@ jobs:
 
       - name: Create release (custom name)
         if: inputs.release-name != ''
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ steps.release-token.outputs.token }}
           name: ${{ inputs.release-name }}
