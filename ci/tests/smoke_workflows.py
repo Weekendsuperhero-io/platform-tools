@@ -69,6 +69,14 @@ def main():
         names = [line.split("name: ", 1)[1] for line in grouped.splitlines() if line.startswith("      - name: ")]
         if names[:3] != ["Checkout", "Example setup", "Restore workflow tools"]:
             raise AssertionError(f"The consumer's setup step is not right after the checkout: {names[:3]}")
+        # A group with no name is refused, and the refused render writes nothing.
+        consumer = github / "pkl/opentofu.pkl"
+        consumer.write_text(consumer.read_text().replace('"ExampleRunners"', '""'))
+        failure = subprocess.run(command, capture_output=True, text=True)
+        if failure.returncode == 0 or "!isEmpty" not in failure.stdout + failure.stderr:
+            raise AssertionError(f"A runner group with no name was not refused: {failure.stdout} {failure.stderr}")
+        if target.read_text() != grouped:
+            raise AssertionError("A refused render changed the workflow")
         print("Shared workflow generation, lint, cached checks and drift detection passed")
 
 
