@@ -374,7 +374,7 @@ jobs:
           Compress-Archive -Path "target/${{ matrix.target }}/release/${{ steps.artifact.outputs.binary }}" -DestinationPath "${{ steps.artifact.outputs.archive }}"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.artifact.outputs.artifact_name }}
           path: ${{ steps.artifact.outputs.archive }}
@@ -442,7 +442,7 @@ jobs:
           echo "output_archive=$OUTPUT_ARCHIVE" >> "$GITHUB_OUTPUT"
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 
@@ -469,7 +469,7 @@ jobs:
           tar czf "../${{ steps.universal.outputs.output_archive }}" "${{ steps.universal.outputs.binary }}"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.macos-universal-artifact-name }}
           path: ${{ steps.universal.outputs.output_archive }}
@@ -555,7 +555,7 @@ jobs:
           echo "token=$FALLBACK_TOKEN" >> "$GITHUB_OUTPUT"
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 
