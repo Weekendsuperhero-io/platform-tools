@@ -16,6 +16,17 @@ configurationRoot: String = "infrastructure"
 versionFile: String = ".opentofu-version"
 versionCheck: String?
 pushBranches: List<String> = List("main")
+
+/// Where the job runs: a label, or `runners.group("<name>")` for a runner
+/// group. By default the BYOC Linux runner, Spot for a feature branch and
+/// on-demand for a `main` or `beta` source.
+runsOn: String = runners.linux4x
+
+/// Steps the repository runs after the checkout and before every check: what
+/// its runner's image lacks and its own checks need. A step is written as
+/// `new { name = "..."; uses = "./.github/actions/..." }`.
+setup: Listing<Step> = new {}
+
 includePaths: List<String> = List(configurationRoot + "/**", ".github/**", "scripts/render-workflows.sh", versionFile)
 
 workflowName: String = "OpenTofu"
@@ -31,7 +42,7 @@ local workflow: Workflow = (base) {
 
   jobs {
     ["validate"] {
-      `runs-on` = runners.linux4x
+      `runs-on` = runsOn
       `timeout-minutes` = 30
       env {
         ["TF_IN_AUTOMATION"] = "true"
@@ -43,6 +54,7 @@ local workflow: Workflow = (base) {
       }
       steps {
         new checkout.Checkout {}.step()
+        for (step in setup) { step }
         new Step {
           name = "Restore workflow tools"
           uses = actions.cache
