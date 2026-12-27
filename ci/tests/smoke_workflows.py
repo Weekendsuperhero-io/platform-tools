@@ -49,6 +49,26 @@ def main():
         if failure.returncode == 0 or "snapshot changed" not in failure.stderr:
             raise AssertionError("An edited dependency snapshot was not rejected")
         runner_policy.write_bytes(original)
+        if "warp-custom-linux-2404-x64-4x" not in generated.decode():
+            raise AssertionError("The default runner is no longer the BYOC Linux label")
+        # A consumer that asks for a runner group and adds a step of its own.
+        (github / "pkl").mkdir()
+        (github / "pkl/opentofu.pkl").write_text(
+            'amends "../vendor/platform-tools/pkl/opentofu.pkl"\n'
+            'import "../vendor/platform-tools/pkl/runners.pkl"\n'
+            'runsOn = runners.group("ExampleRunners")\n'
+            'setup {\n  new { name = "Example setup"; run = "true" }\n}\n')
+        index = github / "index.pkl"
+        index.write_text(index.read_text().replace(
+            '"vendor/platform-tools/pkl/opentofu.pkl"', '"pkl/opentofu.pkl"'))
+        subprocess.run(command, check=True)
+        subprocess.run([*command, "--check", "--lint"], check=True)
+        grouped = target.read_text()
+        if "    runs-on:\n      group: ExampleRunners\n" not in grouped or "warp-custom" in grouped:
+            raise AssertionError(f"A runner group was not written as `group: <name>`:\n{grouped}")
+        names = [line.split("name: ", 1)[1] for line in grouped.splitlines() if line.startswith("      - name: ")]
+        if names[:3] != ["Checkout", "Example setup", "Restore workflow tools"]:
+            raise AssertionError(f"The consumer's setup step is not right after the checkout: {names[:3]}")
         print("Shared workflow generation, lint, cached checks and drift detection passed")
 
 

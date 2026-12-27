@@ -11,3 +11,14 @@ const linux4x: String = "${{ \(onDemandSource) && '\(linux4xOnDemand)' || '\(lin
 const windows16x: String = "${{ \(onDemandSource) && '\(windows16xOnDemand)' || '\(windows16xSpot)' }}"
 
 const labels: List<String> = List(linux4xSpot, linux4xOnDemand, windows16xSpot, windows16xOnDemand)
+
+/// Marks a `runs-on` that names a runner group instead of a label. The
+/// package types `runs-on` as labels only, so base.pkl writes a marked value
+/// as the mapping GitHub reads, `group: <name>`.
+const groupMarker: String = "group:"
+
+/// A `runs-on` for a runner group: `runners.group("ExampleRunners")`.
+/// The group decides which repositories may use its runners, and a job that
+/// asks for it runs on any runner in it. A group is not a label, so
+/// [labels], which actionlint is told about, does not list it.
+const function group(name: String(!isEmpty)): String = "\(groupMarker)\(name)"

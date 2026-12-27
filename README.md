@@ -59,9 +59,13 @@ reports whether a consumer matches this checkout.
 A consumer owns `.github/index.pkl`, which maps Pkl outputs to paths relative
 to `.github/`. Its `.github/pkl/opentofu.pkl` amends the exported
 `pkl/opentofu.pkl`; configuration root, version file, version-check command,
-trigger paths, and push branches are configurable there. Only outputs in
-the index are generated. Files with the generated banner that leave the
-index are removed on render and reported as stale by `--check`.
+trigger paths, push branches, the runner and setup steps are configurable
+there. The runner is a label, or `runners.group("<name>")` for a runner
+group, which is written as `runs-on: group: <name>`. Setup steps run right
+after the checkout: what the runner's image lacks and the repository's own
+checks need. Only outputs in the index are generated. Files with the
+generated banner that leave the index are removed on render and reported as
+stale by `--check`.
 
 The OpenTofu recipe creates one job. It checks out once, restores a shared
 provider/tool cache, checks generated YAML, lints workflows, and discovers

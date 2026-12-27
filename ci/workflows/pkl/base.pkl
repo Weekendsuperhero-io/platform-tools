@@ -1,11 +1,20 @@
 /// Shared YAML settings, adapted from agent/.github/pkl/base.pkl.
 amends "@com.github.actions/Workflow.pkl"
 
+import "runners.pkl"
+
 output {
   renderer {
     mode = "1.2"
     converters {
       ["jobs[*].steps"] = (steps) -> if (steps is Listing && steps.isEmpty) null else steps
+      // A job on a runner group (runners.group). The package types `runs-on`
+      // as labels only, so the group's name arrives marked and is written
+      // here as the mapping GitHub reads, `group: <name>`.
+      ["jobs[*].runs-on"] = (value) ->
+        if (value is String && value.startsWith(runners.groupMarker))
+          new Dynamic { group = value.drop(runners.groupMarker.length) }
+        else value
     }
   }
 }
