@@ -524,7 +524,7 @@ jobs:
       - name: Create GitHub App token
         id: app-token
         if: steps.release-auth.outputs.use_app == 'true'
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.JULES_PR_CLIENT_ID }}
           private-key: ${{ secrets.JULES_PR_PRIVATE_KEY }}
