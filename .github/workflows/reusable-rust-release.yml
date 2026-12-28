@@ -190,7 +190,7 @@ jobs:
     outputs:
       binary-name: ${{ steps.resolve.outputs.binary_name }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Resolve binary name
         id: resolve
@@ -249,7 +249,7 @@ jobs:
     runs-on: ${{ inputs.validate-runs-on }}
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -294,7 +294,7 @@ jobs:
         include: ${{ fromJSON(inputs.binary-matrix-json) }}
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -614,7 +614,7 @@ jobs:
     runs-on: ${{ inputs.publish-runs-on }}
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
