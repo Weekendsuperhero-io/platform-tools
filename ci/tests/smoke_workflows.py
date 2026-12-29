@@ -69,8 +69,33 @@ def main():
         names = [line.split("name: ", 1)[1] for line in grouped.splitlines() if line.startswith("      - name: ")]
         if names[:3] != ["Checkout", "Example setup", "Restore workflow tools"]:
             raise AssertionError(f"The consumer's setup step is not right after the checkout: {names[:3]}")
-        # A group with no name is refused, and the refused render writes nothing.
+        if "permissions:\n  contents: read\njobs:" not in grouped:
+            raise AssertionError(f"By default the token does more than read the repository:\n{grouped}")
+        # A consumer that adds a permission and a variable of its own.
         consumer = github / "pkl/opentofu.pkl"
+        plain = consumer.read_text()
+        consumer.write_text(
+            plain + 'permissions { `id-token` = "write" }\n'
+            'env { ["EXAMPLE_URL"] = "https://cache.example.com" }\n')
+        subprocess.run(command, check=True)
+        subprocess.run([*command, "--check", "--lint"], check=True)
+        added = target.read_text()
+        if "permissions:\n  contents: read\n  id-token: write\njobs:" not in added:
+            raise AssertionError(f"The consumer's permission was not added to reading the repository:\n{added}")
+        if "      TF_INPUT: \"false\"\n" not in added or "      EXAMPLE_URL: https://cache.example.com\n    steps:" not in added:
+            raise AssertionError(f"The consumer's variable is not after the job's own:\n{added}")
+        # A variable the job sets itself is refused, and the refused render writes nothing.
+        consumer.write_text(plain + 'env { ["TF_INPUT"] = "true" }\n')
+        failure = subprocess.run(command, capture_output=True, text=True)
+        if failure.returncode == 0 or "jobEnv.containsKey" not in failure.stdout + failure.stderr:
+            raise AssertionError(f"A variable the job sets itself was not refused: {failure.stdout} {failure.stderr}")
+        if target.read_text() != added:
+            raise AssertionError("A refused render changed the workflow")
+        consumer.write_text(plain)
+        subprocess.run(command, check=True)
+        if target.read_text() != grouped:
+            raise AssertionError("Taking the permission and the variable away did not give the workflow back")
+        # A group with no name is refused, and the refused render writes nothing.
         consumer.write_text(consumer.read_text().replace('"ExampleRunners"', '""'))
         failure = subprocess.run(command, capture_output=True, text=True)
         if failure.returncode == 0 or "!isEmpty" not in failure.stdout + failure.stderr:

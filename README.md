@@ -59,11 +59,14 @@ reports whether a consumer matches this checkout.
 A consumer owns `.github/index.pkl`, which maps Pkl outputs to paths relative
 to `.github/`. Its `.github/pkl/opentofu.pkl` amends the exported
 `pkl/opentofu.pkl`; configuration root, version file, version-check command,
-trigger paths, push branches, the runner and setup steps are configurable
-there. The runner is a label, or `runners.group("<name>")` for a runner
-group, which is written as `runs-on: group: <name>`. Setup steps run right
-after the checkout: what the runner's image lacks and the repository's own
-checks need. Only outputs in the index are generated. Files with the
+trigger paths, push branches, the runner, setup steps, permissions and
+variables are configurable there. The runner is a label, or
+`runners.group("<name>")` for a runner group, which is written as
+`runs-on: group: <name>`. Setup steps run right after the checkout: what the
+runner's image lacks and the repository's own checks need. `permissions`
+adds to reading the repository, which is all the job's token does by
+default, and `env` adds variables to the job's own; one the job sets itself
+is refused. Only outputs in the index are generated. Files with the
 generated banner that leave the index are removed on render and reported as
 stale by `--check`.
 
@@ -76,6 +79,12 @@ disabled and validated; a directory with tracked `tests/*.tftest.hcl` files
 also runs `tofu test`. Failures are collected across directories and written
 to the job summary. Tests must supply mocks or otherwise be safe to run in
 this validation job, which supplies no cloud credentials.
+
+A repository that adds `id-token: write` lets every step of the job ask
+GitHub for an OIDC token, for any service. The job runs each configuration's
+providers, so add it only when whatever trusts the repository's tokens is
+held to more than the repository and its branch: a workflow, or an
+environment.
 
 `--check` renders to a temporary directory and compares committed outputs.
 It caches a successful check by the contents of the shared bundle, the
