@@ -27,14 +27,37 @@ runsOn: String = runners.linux4x
 /// `new { name = "..."; uses = "./.github/actions/..." }`.
 setup: Listing<Step> = new {}
 
+/// What the job's token may do. By default it reads the repository and
+/// nothing else. A repository adds to that, as
+/// `permissions { `id-token` = "write" }`: with it the job can ask GitHub for
+/// an OIDC token, which tells a service that takes one which job is asking.
+/// Every step of the job can ask, for any service, so give it only when
+/// whatever trusts the repository's tokens is held to more than the
+/// repository and its branch: a workflow, or an environment.
+permissions: Workflow.Permissions = new { contents = "read" }
+
+/// Variables the repository adds to the job's own, as
+/// `env { ["NAME"] = "value" }`. One the job sets itself is refused.
+env: Mapping<String(!jobEnv.containsKey(this)), String> = new {}
+
 includePaths: List<String> = List(configurationRoot + "/**", ".github/**", "scripts/render-workflows.sh", versionFile)
 
 workflowName: String = "OpenTofu"
 
+/// The variables the job sets itself.
+local jobEnv: Mapping<String, String> = new {
+  ["TF_IN_AUTOMATION"] = "true"
+  ["TF_INPUT"] = "false"
+  ["TF_PLUGIN_CACHE_DIR"] = "${{ github.workspace }}/.opentofu-plugin-cache"
+  ["SHARED_WORKFLOWS_DIR"] = sharedDirectory
+  ["OPENTOFU_ROOT"] = configurationRoot
+  ["OPENTOFU_MANIFEST"] = "${{ github.workspace }}/.cache/opentofu-configurations.json"
+}
+
 local workflow: Workflow = (base) {
   name = workflowName
   on = triggers.pushAndPullRequest(pushBranches, includePaths)
-  permissions { contents = "read" }
+  permissions = module.permissions
   concurrency = new Workflow.Concurrency {
     group = "opentofu-${{ github.workflow }}-${{ github.ref }}"
     `cancel-in-progress` = true
@@ -45,12 +68,8 @@ local workflow: Workflow = (base) {
       `runs-on` = runsOn
       `timeout-minutes` = 30
       env {
-        ["TF_IN_AUTOMATION"] = "true"
-        ["TF_INPUT"] = "false"
-        ["TF_PLUGIN_CACHE_DIR"] = "${{ github.workspace }}/.opentofu-plugin-cache"
-        ["SHARED_WORKFLOWS_DIR"] = sharedDirectory
-        ["OPENTOFU_ROOT"] = configurationRoot
-        ["OPENTOFU_MANIFEST"] = "${{ github.workspace }}/.cache/opentofu-configurations.json"
+        ...jobEnv
+        ...module.env
       }
       steps {
         new checkout.Checkout {}.step()
